@@ -1,0 +1,6 @@
+{
+  "name": "Guerra de Reinos",
+  "description": "Juego de estrategia en tiempo real en 3D de orcos contra humanos en el navegador. Cinco mapas con biomas mejorados, iluminación y agua animada, héroes y partidas hasta 4 contra 4.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

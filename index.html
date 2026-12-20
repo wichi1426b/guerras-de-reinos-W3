@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Guerra de Reinos</title>
+  <meta name="description" content="Juego de estrategia en tiempo real en 3D de orcos contra humanos en el navegador. Seis mapas con biomas mejorados, ciudad amurallada gigante, iluminación y agua animada, héroes y partidas hasta 4 contra 4." />
+  <meta property="og:title" content="Guerra de Reinos" />
+  <meta property="og:description" content="Juego de estrategia en tiempo real en 3D de orcos contra humanos en el navegador. Seis mapas con biomas mejorados, ciudad amurallada gigante, iluminación y agua animada, héroes y partidas hasta 4 contra 4." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #140f0a;
+      --panel: rgba(24, 17, 11, 0.90);
+      --panel-solid: #1e150e;
+      --panel2: #2b1f14;
+      --panel3: #382819;
+      --line: rgba(168, 128, 68, 0.48);
+      --line-strong: #c89b4e;
+      --gold: #e6ba5c;
+      --gold-dim: #b58d3d;
+      --ink: #f4e8cd;
+      --mute: #c4b08e;
+      --red: #b53226;
+      --red-hover: #c93d30;
+      --wood: #7fc468;
+      --food: #e0824f;
+      --shadow: 0 24px 68px rgba(0, 0, 0, 0.62);
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.45 "Nunito Sans", system-ui, sans-serif;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    button, select, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    #ov { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+    /* ---- Pantallas de menú ---- */
+    .screen {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(18, 12, 8, 0.14), rgba(14, 10, 7, 0.72));
+      overflow: auto;
+    }
+    #sMenu {
+      align-items: center;
+      justify-content: flex-start;
+      padding: 28px 36px 88px;
+      background: linear-gradient(90deg, rgba(16, 11, 7, 0.84) 0%, rgba(16, 11, 7, 0.44) 48%, rgba(16, 11, 7, 0.12) 100%);
+    }
+    .card {
+      width: 100%; max-width: 1040px; max-height: 100%; overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card.narrow { max-width: 440px; }
+    #sMenu .card.narrow {
+      max-width: 410px;
+      background: rgba(20, 14, 9, 0.86);
+      border-color: var(--line);
+    }
+    h1 {
+      font: 900 clamp(2.1rem, 4vw, 3rem)/1.03 Cinzel, Georgia, serif;
+      margin: 0;
+      color: var(--gold);
+      text-wrap: balance;
+      letter-spacing: 0.02em;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+    }
+    h2 {
+      font: 700 26px/1.12 Cinzel, Georgia, serif;
+      margin: 0 0 12px;
+      color: var(--gold);
+    }
+    h3 {
+      font: 700 13px/1.2 "Nunito Sans", sans-serif;
+      margin: 16px 0 8px;
+      color: var(--mute);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .sub { color: var(--mute); margin: 10px 0 18px; font-size: 14.5px; line-height: 1.5; }
+    .note { color: var(--mute); font-size: 13px; margin: 8px 0; }
+    label.f { display: block; font-size: 12.5px; font-weight: 700; color: var(--mute); margin-bottom: 5px; }
+    input.t {
+      width: 100%; min-height: 44px; padding: 8px 12px; margin-bottom: 10px;
+      border-radius: 8px; border: 1px solid var(--line);
+      background: rgba(14, 10, 6, 0.85); color: var(--ink);
+    }
+    .btn {
+      display: block; width: 100%; min-height: 46px; margin: 8px 0; padding: 10px 18px;
+      border-radius: 8px; border: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--panel3), var(--panel2));
+      font-weight: 700; font-size: 15px; text-align: center;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--line-strong); background: linear-gradient(180deg, #473320, #322416); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.main {
+      background: linear-gradient(180deg, #cc3d2e, #98271d);
+      border-color: rgba(255, 166, 130, 0.55);
+      color: #fff6e6;
+    }
+    .btn.main:hover:not(:disabled) {
+      background: linear-gradient(180deg, #de4838, #aa2e22);
+      border-color: #ffd0a0;
+    }
+    .btn.small { display: inline-block; width: auto; min-height: 38px; font-size: 13.5px; margin: 4px; padding: 6px 14px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > * { flex: 1 1 180px; }
+
+    /* Selector en vivo de biomas en pantalla de inicio */
+    #menuBiomesWrap {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      z-index: 21; max-width: min(920px, 94vw);
+      display: flex; align-items: center; gap: 6px; padding: 6px;
+      border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(20, 14, 9, 0.84);
+      overflow-x: auto;
+    }
+    #sMenu[hidden] ~ #menuBiomesWrap { display: none; }
+    .biomeBtn {
+      white-space: nowrap; flex-shrink: 0;
+      min-height: 36px; padding: 6px 14px;
+      border-radius: 7px; border: 1px solid transparent;
+      background: transparent; color: var(--mute);
+      font-size: 13px; font-weight: 700;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .biomeBtn:hover { color: var(--ink); background: rgba(230, 186, 92, 0.1); }
+    .biomeBtn[aria-pressed="true"] {
+      color: var(--gold);
+      background: rgba(230, 186, 92, 0.16);
+      border-color: rgba(230, 186, 92, 0.55);
+    }
+
+    /* Mapas en configuración */
+    .maps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .map {
+      text-align: left; padding: 10px;
+      border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(16, 11, 7, 0.72);
+      display: flex; flex-direction: column; gap: 8px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .map:hover { border-color: var(--gold-dim); background: rgba(42, 30, 18, 0.85); }
+    .map[aria-pressed="true"] {
+      border-color: var(--gold);
+      background: rgba(58, 40, 22, 0.92);
+      box-shadow: inset 0 0 0 1px rgba(230, 186, 92, 0.55);
+    }
+    .map canvas {
+      width: 100%; aspect-ratio: 1; display: block;
+      border-radius: 6px; border: 1px solid rgba(168, 128, 68, 0.35);
+      image-rendering: pixelated;
+    }
+    .map b { display: block; font-size: 14px; color: var(--gold); margin-bottom: 2px; }
+    .map span { display: block; font-size: 12px; color: var(--mute); line-height: 1.35; }
+
+    .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .slot {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; margin: 5px 0;
+      border-radius: 8px; border: 1px solid rgba(168, 128, 68, 0.25);
+      background: rgba(16, 11, 7, 0.65);
+    }
+    .slot i { width: 14px; height: 14px; border-radius: 4px; flex: 0 0 14px; border: 1px solid rgba(255, 255, 255, 0.3); }
+    .slot select {
+      flex: 1; min-height: 36px; padding: 2px 6px;
+      border-radius: 6px; border: 1px solid var(--line);
+      background: #1a120b; color: var(--ink); font-size: 13px;
+    }
+    .slot .nm { flex: 1; font-weight: 700; font-size: 14px; }
+    .lob {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; margin: 6px 0;
+      border-radius: 8px; border: 1px solid var(--line);
+      background: rgba(16, 11, 7, 0.72);
+    }
+    .lob div { flex: 1; }
+    .lob b { display: block; }
+
+    /* ---- HUD de partida ---- */
+    #hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+    #hud > * { pointer-events: auto; }
+    #top {
+      position: absolute; left: 0; right: 0; top: 0;
+      display: flex; align-items: center; gap: 12px; padding: 7px 12px;
+      background: linear-gradient(180deg, rgba(18, 12, 8, 0.94), rgba(18, 12, 8, 0.76));
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .res {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-weight: 800; font-variant-numeric: tabular-nums;
+      font-size: 15px; color: var(--ink);
+    }
+    .res i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    #tTime { margin-left: auto; color: var(--mute); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; }
+    #fpsBox {
+      position: absolute; left: 10px; top: 48px; z-index: 6;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(14, 10, 6, 0.76); color: #9fe870;
+      font: 700 12px/1.4 monospace; pointer-events: none; white-space: pre;
+    }
+    .tb {
+      min-height: 36px; padding: 4px 12px;
+      border-radius: 7px; border: 1px solid var(--line);
+      background: var(--panel2); font-size: 13px; font-weight: 700;
+    }
+    .tb:hover { border-color: var(--line-strong); }
+    #quick { position: absolute; right: 10px; top: 54px; display: flex; flex-direction: column; gap: 6px; }
+    #quick button {
+      min-height: 38px; min-width: 72px; padding: 5px 12px;
+      border-radius: 7px; border: 1px solid var(--line);
+      background: rgba(24, 17, 11, 0.9); font-size: 13px; font-weight: 700;
+    }
+    #quick button:hover { border-color: var(--gold); }
+    #quick button[aria-pressed="true"] { background: var(--red); border-color: #ff9a80; }
+    #netBan {
+      position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 12;
+      padding: 8px 18px; border-radius: 8px;
+      background: rgba(120, 30, 20, 0.94); border: 1px solid #ffb090;
+      font-weight: 800; font-size: 14px; pointer-events: none; text-align: center; max-width: 90vw;
+    }
+    #graceBan {
+      position: absolute; top: 54px; left: 50%; transform: translateX(-50%); z-index: 11;
+      padding: 8px 18px; border-radius: 9px;
+      background: rgba(145, 58, 14, 0.94); border: 1px solid #ffd166;
+      color: #fff4d2; font-weight: 800; font-size: 14px; letter-spacing: 0.01em;
+      pointer-events: none; text-align: center; max-width: 92vw;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    }
+    input[type="range"] { width: 100%; accent-color: #d8a040; }
+    .vol { display: block; margin: 12px 0; font-weight: 700; }
+    .vol b { float: right; color: var(--gold); font-variant-numeric: tabular-nums; }
+    #chatLog {
+      position: absolute; left: 10px; bottom: 230px; width: min(420px, 60%);
+      display: flex; flex-direction: column; gap: 3px; pointer-events: none;
+      font-size: 14px; text-shadow: 0 1px 2px #000;
+    }
+    #chatLog div { background: rgba(18, 12, 8, 0.72); padding: 3px 8px; border-radius: 6px; transition: opacity 0.6s; }
+    #chatIn {
+      position: absolute; left: 10px; bottom: 162px; width: min(420px, 60%);
+      padding: 6px 10px; border-radius: 7px; border: 1px solid var(--line);
+      background: rgba(18, 12, 8, 0.94); color: #fff; font-size: 15px;
+    }
+    #msgs {
+      position: absolute; left: 50%; top: 54px; transform: translateX(-50%);
+      width: min(560px, calc(100% - 140px));
+      display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
+    }
+    #msgs div {
+      background: rgba(18, 12, 8, 0.9); border: 1px solid var(--line);
+      border-radius: 7px; padding: 4px 12px; font-size: 13.5px; font-weight: 700;
+      text-align: center; transition: opacity 0.5s;
+    }
+    #banner {
+      position: absolute; left: 50%; bottom: 198px; transform: translateX(-50%);
+      display: flex; gap: 8px; align-items: center;
+      background: rgba(18, 12, 8, 0.94); border: 1px solid var(--gold);
+      border-radius: 9px; padding: 6px 8px 6px 14px; font-weight: 700;
+      max-width: calc(100% - 16px);
+    }
+    #banner button {
+      min-height: 36px; padding: 4px 12px; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--panel2); font-weight: 700;
+    }
+    #banner button.ok { background: #2d7a44; border-color: #6ad088; }
+    #bottom {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      display: grid; grid-template-columns: 176px minmax(0, 1fr) auto;
+      gap: 10px; padding: 8px 10px;
+      background: linear-gradient(0deg, rgba(16, 11, 7, 0.97), rgba(20, 14, 9, 0.90));
+      border-top: 1px solid var(--line);
+      height: 184px;
+    }
+    #mini {
+      width: 166px; height: 166px;
+      border: 1px solid var(--line); border-radius: 6px;
+      background: #0d0a07; touch-action: none; image-rendering: pixelated;
+    }
+    #info {
+      overflow: auto; padding: 8px 10px;
+      border: 1px solid rgba(168, 128, 68, 0.35); border-radius: 8px;
+      background: rgba(12, 9, 6, 0.45);
+    }
+    .infoHead { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 4px; }
+    .portrait {
+      width: 48px; height: 48px; flex: 0 0 48px;
+      border-radius: 8px; border: 1px solid var(--line-strong);
+      background: radial-gradient(circle at 50% 30%, rgba(92, 66, 38, 0.72), rgba(18, 12, 8, 0.92));
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 224, 150, 0.22);
+    }
+    .portrait svg { width: 30px; height: 30px; display: block; }
+    .infoMeta { flex: 1; min-width: 0; }
+    .stanceTag {
+      display: inline-block; margin-top: 3px; padding: 1px 7px;
+      border-radius: 4px; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.02em; border: 1px solid transparent;
+    }
+    .stanceTag.s0 { color: #ff9c8a; background: rgba(181, 50, 38, 0.28); border-color: rgba(255, 110, 90, 0.4); }
+    .stanceTag.s1 { color: #ffd478; background: rgba(180, 124, 30, 0.26); border-color: rgba(230, 186, 92, 0.42); }
+    .stanceTag.s2 { color: #b8c4d4; background: rgba(74, 88, 108, 0.28); border-color: rgba(150, 170, 196, 0.35); }
+    .stanceTag.carry { color: #f6d57a; background: rgba(168, 128, 36, 0.24); border-color: rgba(230, 186, 92, 0.4); }
+    .stanceTag.wood { color: #9ce084; background: rgba(58, 118, 48, 0.26); border-color: rgba(127, 196, 104, 0.42); }
+    #info .nm { font-weight: 800; font-size: 15.5px; display: flex; gap: 6px; align-items: center; line-height: 1.2; }
+    #info .nm i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; flex: 0 0 11px; }
+    .bar { height: 12px; border-radius: 5px; background: #2e1812; overflow: hidden; margin: 4px 0; position: relative; border: 1px solid rgba(0, 0, 0, 0.45); }
+    .bar b { display: block; height: 100%; background: linear-gradient(180deg, #54d862, #2ea03b); }
+    .bar.mp b { background: linear-gradient(180deg, #5a98ff, #2f69c8); }
+    .bar.xp b { background: linear-gradient(180deg, #eac252, #b38922); }
+    .bar.pr b { background: linear-gradient(180deg, #e5b24a, #aa7c24); }
+    .bar span { position: absolute; inset: 0; font-size: 10px; line-height: 10px; text-align: center; font-weight: 800; color: #fff; text-shadow: 0 1px 1px #000; font-variant-numeric: tabular-nums; }
+    .stat { font-size: 12.5px; color: var(--mute); line-height: 1.35; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .chip {
+      min-width: 48px; min-height: 40px; padding: 3px 7px;
+      border-radius: 6px; border: 1px solid var(--line);
+      background: var(--panel2); font-size: 11.5px; font-weight: 700;
+      position: relative; overflow: hidden;
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    }
+    .chip:hover:not(:disabled) { border-color: var(--gold); background: #362719; }
+    .chip svg { width: 15px; height: 15px; opacity: 0.92; }
+    .chip u { position: absolute; left: 0; bottom: 0; height: 3px; background: #3fbf4a; text-decoration: none; }
+    .chip small { display: block; font-size: 10px; color: var(--mute); }
+    #groupsBar {
+      position: absolute; left: 10px; bottom: 192px; z-index: 6;
+      display: flex; gap: 5px; pointer-events: auto;
+    }
+    .grpBtn {
+      min-width: 34px; height: 30px; padding: 0 8px;
+      border-radius: 6px; border: 1px solid var(--line);
+      background: rgba(24, 17, 11, 0.9); color: var(--gold);
+      font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .grpBtn:hover { border-color: var(--gold); background: #3a2a1a; }
+    .grpBtn span { color: var(--ink); font-size: 11px; font-weight: 700; }
+    #card { display: grid; grid-template-columns: repeat(4, 66px); grid-auto-rows: 54px; gap: 5px; align-content: start; }
+    .cmd {
+      position: relative; border-radius: 7px; border: 1px solid var(--line);
+      background: linear-gradient(180deg, #3a2a1a, #24180e);
+      font-size: 10.5px; font-weight: 700; line-height: 1.05; padding: 3px 2px;
+      overflow: hidden; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    }
+    .cmd svg { width: 17px; height: 17px; opacity: 0.95; flex-shrink: 0; }
+    .cmd:hover:not(:disabled) { border-color: var(--gold); background: linear-gradient(180deg, #4a3520, #2c1e12); }
+    .cmd:disabled { opacity: 0.38; }
+    .cmd.on { box-shadow: inset 0 0 0 2px var(--gold); background: linear-gradient(180deg, #523b20, #322212); }
+    .cmd kbd { position: absolute; left: 3px; top: 2px; font: 800 9.5px/1 "Nunito Sans"; color: var(--gold); text-shadow: 0 1px 1px #000; }
+    .cmd small { font-size: 9.5px; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1; }
+    .cmd small em { color: var(--wood); font-style: normal; }
+    .cmd .cdv { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+    #tip {
+      position: absolute; right: 10px; bottom: 192px; max-width: 300px;
+      background: rgba(18, 12, 8, 0.96); border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; pointer-events: none;
+    }
+    #tip b { display: block; font-size: 14px; color: var(--gold); }
+
+    @media (max-width: 760px) {
+      #sMenu { justify-content: center; padding: 16px 16px 84px; background: rgba(16, 11, 7, 0.55); }
+      .maps { grid-template-columns: minmax(0, 1fr); }
+      .map { flex-direction: row; align-items: center; gap: 12px; }
+      .map canvas { width: 88px; flex: 0 0 88px; }
+      .teams { grid-template-columns: minmax(0, 1fr); }
+      #bottom { grid-template-columns: 118px minmax(0, 1fr); grid-template-areas: "info info" "mini card"; height: auto; padding: 6px; gap: 6px; }
+      #info { grid-area: info; max-height: 74px; }
+      #miniWrap { grid-area: mini; }
+      #card { grid-area: card; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 46px; gap: 4px; }
+      #mini { width: 112px; height: 112px; }
+      #banner { bottom: 250px; }
+      #tip { bottom: 250px; left: 8px; right: 8px; max-width: none; }
+      #quick { top: auto; bottom: 256px; }
+      #groupsBar { left: 8px; right: 92px; bottom: 256px; flex-wrap: wrap; }
+      #chatLog { bottom: 296px; width: calc(100% - 104px); }
+      .res { font-size: 13px; }
+    }
+    /* Vista previa 3D giratoria en el menú principal */
+    #menuShow {
+      position: fixed;
+      left: 468px; right: 28px; top: 28px; bottom: 86px;
+      z-index: 21;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      pointer-events: none;
+    }
+    #sMenu[hidden] ~ #menuShow { display: none; }
+    #menuShowDrag {
+      position: absolute; inset: 0 0 88px 0;
+      pointer-events: auto; cursor: grab; touch-action: none;
+    }
+    #menuShowDrag:active { cursor: grabbing; }
+    .msBar {
+      pointer-events: auto;
+      display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+      max-width: min(560px, 100%);
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: rgba(20, 14, 9, 0.86);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .msMeta { display: flex; align-items: center; gap: 9px; min-width: 170px; flex: 1; }
+    .msIcon {
+      width: 38px; height: 38px; flex: 0 0 38px;
+      border-radius: 7px; border: 1px solid var(--line);
+      background: rgba(12, 8, 5, 0.85);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .msIcon svg { width: 28px; height: 28px; display: block; }
+    .msText b { display: block; font: 700 14.5px/1.15 Cinzel, Georgia, serif; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msText span { display: block; font-size: 11.5px; color: var(--mute); white-space: nowrap; }
+    .msBtn {
+      min-width: 34px; height: 34px; padding: 0 9px;
+      border-radius: 7px; border: 1px solid var(--line);
+      background: var(--panel2); color: var(--ink);
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+    }
+    .msBtn:hover { border-color: var(--line-strong); background: var(--panel3); }
+    .msBtn.accent { background: linear-gradient(180deg, #b68a39, #7d5c22); border-color: #e6ba5c; color: #fff8e6; }
+    .msBtn.accent:hover { background: linear-gradient(180deg, #cb9b44, #926c29); }
+
+    /* Galería 3D completa */
+    #sGallery {
+      position: fixed; inset: 0; z-index: 25;
+      display: flex; flex-direction: column; justify-content: space-between;
+      pointer-events: none;
+      background: transparent;
+      padding: 12px;
+      gap: 10px;
+    }
+    #galDrag {
+      position: fixed; inset: 0; z-index: 24;
+      cursor: grab; touch-action: none;
+    }
+    #galDrag:active { cursor: grabbing; }
+    #sGallery[hidden], #sGallery[hidden] ~ #galDrag { display: none; }
+    .galTop {
+      pointer-events: auto;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 8px 12px;
+      border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(20, 14, 9, 0.88);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+    .galTitle { font: 700 17px/1 Cinzel, Georgia, serif; color: var(--gold); margin-right: 4px; }
+    .galCount { font-size: 12px; color: var(--mute); margin-right: 4px; }
+    .galFilters { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; min-width: 220px; }
+    .gBtn {
+      min-height: 32px; padding: 4px 10px;
+      border-radius: 6px; border: 1px solid rgba(168, 128, 68, 0.32);
+      background: rgba(34, 24, 16, 0.85); color: var(--mute);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .gBtn:hover { color: var(--ink); border-color: var(--line-strong); }
+    .gBtn[aria-pressed="true"] {
+      color: var(--gold);
+      background: rgba(230, 186, 92, 0.18);
+      border-color: rgba(230, 186, 92, 0.7);
+    }
+    .gBtn.mode { border-color: var(--line); color: var(--ink); }
+    .gBtn.back { border-color: rgba(255, 166, 130, 0.5); background: linear-gradient(180deg, #b53226, #872118); color: #fff6e6; }
+    .galMid {
+      flex: 1; display: flex; justify-content: flex-end; align-items: center;
+      pointer-events: none; min-height: 0;
+    }
+    #galInfo {
+      pointer-events: auto;
+      width: min(292px, 44vw);
+      max-height: 100%; overflow: auto;
+      padding: 14px;
+      border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(20, 14, 9, 0.88);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    #galInfo h3 { margin: 0 0 2px; font: 700 17px/1.18 Cinzel, Georgia, serif; color: var(--gold); text-transform: none; letter-spacing: 0.01em; }
+    .giSub { font-size: 12px; color: var(--mute); margin-bottom: 10px; }
+    .giStats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; margin-bottom: 10px; font-size: 12.5px; }
+    .giStats div { background: rgba(40, 28, 18, 0.72); border: 1px solid rgba(168, 128, 68, 0.25); border-radius: 6px; padding: 4px 8px; }
+    .giStats span { display: block; font-size: 10px; color: var(--mute); text-transform: uppercase; letter-spacing: 0.04em; }
+    .giStats b { color: var(--ink); font-size: 13px; }
+    .giRow { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .giLbl { font-size: 10.5px; color: var(--mute); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 8px; display: block; }
+    .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.22); padding: 0; }
+    .sw[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
+    .galBot {
+      pointer-events: auto;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    #galStrip {
+      display: flex; gap: 6px; overflow-x: auto; padding: 6px 8px;
+      border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(20, 14, 9, 0.88);
+    }
+    .gTile {
+      flex: 0 0 auto; width: 78px; padding: 6px 4px;
+      border-radius: 7px; border: 1px solid rgba(168, 128, 68, 0.28);
+      background: rgba(34, 24, 16, 0.82);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      position: relative;
+    }
+    .gTile:hover { border-color: var(--line-strong); }
+    .gTile[aria-pressed="true"] { border-color: var(--gold); background: rgba(230, 186, 92, 0.2); }
+    .gTile svg { width: 26px; height: 26px; display: block; }
+    .gTile span { font-size: 10.5px; color: var(--ink); line-height: 1.15; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gTile i { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; }
+    #galCtrl {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 6px 12px;
+      border-radius: 9px; border: 1px solid var(--line);
+      background: rgba(20, 14, 9, 0.84);
+      font-size: 12px; color: var(--mute);
+    }
+    @media (max-width: 900px) {
+      #menuShow { display: none; }
+      #galInfo { width: min(250px, 68vw); padding: 10px; }
+    }
+    /* Panel de objetivos de campaña */
+    #campHud {
+      position: absolute; left: 10px; top: 54px;
+      z-index: 6; width: min(268px, 64vw);
+      padding: 8px 11px;
+      border-radius: 9px; border: 1px solid var(--line);
+      background: rgba(20, 14, 9, 0.86);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+    #campHud h4 { margin: 0 0 5px; font: 700 12.5px/1.2 Cinzel, Georgia, serif; color: var(--gold); }
+    .campObj { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; color: var(--ink); line-height: 1.3; margin: 3px 0; }
+    .campObj.done { color: #7fe88a; text-decoration: line-through; opacity: 0.82; }
+    .campObj i { font-style: normal; flex: 0 0 14px; text-align: center; }
+    .campList { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+    .campItem {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+      background: rgba(34, 24, 16, 0.82); text-align: left;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .campItem:hover { border-color: var(--line-strong); background: rgba(54, 38, 24, 0.9); }
+    .campItem b { display: block; color: var(--gold); font: 700 14.5px/1.2 Cinzel, Georgia, serif; }
+    .campItem span { display: block; font-size: 12px; color: var(--mute); margin-top: 2px; }
+    .campBadge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 5px; background: rgba(90, 210, 100, 0.18); color: #7fe88a; border: 1px solid rgba(90, 210, 100, 0.5); white-space: nowrap; }
+    /* Editor de teclas */
+    .hkGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0; }
+    .hkRow { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; border-radius: 6px; background: rgba(38, 27, 18, 0.8); border: 1px solid rgba(168, 128, 68, 0.25); font-size: 12.5px; }
+    .hkBtn { min-width: 44px; padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel2); color: var(--gold); font-weight: 800; font-size: 12px; }
+    .hkBtn.wait { background: #98271d; border-color: #ffd0a0; color: #fff; }
+  </style>
+</head>
+<body>
+  <canvas id="cv"></canvas>
+  <canvas id="ov"></canvas>
+
+  <div class="screen" id="sMenu">
+    <div class="card narrow">
+      <h1>Guerra de Reinos</h1>
+      <p class="sub">Orcos contra humanos en 3D. Recolecta oro y madera, levanta tu fortaleza, invoca héroes y conquista seis campos de batalla.</p>
+      <label class="f" for="nick">Tu nombre</label>
+      <input class="t" id="nick" maxlength="16" autocomplete="off" placeholder="Comandante" />
+      <button class="btn main" id="bSolo">Jugar contra la computadora</button>
+      <button class="btn" id="bCampaign">Campaña (4 misiones)</button>
+      <button class="btn" id="bOnline">Partida online</button>
+      <button class="btn" id="bGallery">Modelos 3D (56)</button>
+      <button class="btn" id="bSound">Sonido y gráficos</button>
+      <button class="btn" id="bHelp">Cómo jugar</button>
+      <p class="note" id="netNote">Conectando con la sala en vivo…</p>
+    </div>
+  </div>
+  <div id="menuShow" aria-label="Vista previa 3D de modelos">
+    <div id="menuShowDrag" title="Arrastra para girar el modelo"></div>
+    <div class="msBar">
+      <button class="msBtn" id="msPrev" type="button" title="Anterior">‹</button>
+      <div class="msMeta">
+        <div class="msIcon" id="msIcon"></div>
+        <div class="msText">
+          <b id="msName">—</b>
+          <span id="msSub">1 / 56</span>
+        </div>
+      </div>
+      <button class="msBtn" id="msPlay" type="button" title="Pausar o reanudar cambio automático">⏸</button>
+      <button class="msBtn" id="msNext" type="button" title="Siguiente">›</button>
+      <button class="msBtn accent" id="msAll" type="button">Ver todos</button>
+    </div>
+  </div>
+  <nav id="menuBiomesWrap" aria-label="Vista previa de mapas">
+    <div id="menuBiomes" style="display:flex;gap:4px;"></div>
+  </nav>
+
+  <div id="galDrag" hidden></div>
+  <div id="sGallery" hidden>
+    <div class="galTop">
+      <button class="gBtn back" id="galBack" type="button">← Menú</button>
+      <span class="galTitle">Galería 3D</span>
+      <span class="galCount" id="galCount">56</span>
+      <button class="gBtn mode" id="galModeSingle" type="button" aria-pressed="false">Individual</button>
+      <button class="gBtn mode" id="galModeGrid" type="button" aria-pressed="true">Todos girando</button>
+      <div class="galFilters" id="galFilters"></div>
+    </div>
+    <div class="galMid">
+      <aside id="galInfo" hidden></aside>
+    </div>
+    <div class="galBot">
+      <div id="galStrip" hidden></div>
+      <div id="galCtrl">
+        <span id="galHint">Arrastra para girar · Rueda para acercar · Clic en un modelo para verlo de cerca</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="gBtn" id="galSpin" type="button" aria-pressed="true">Auto-giro: Sí</button>
+          <button class="gBtn" id="galZoomIn" type="button" title="Acercar">＋</button>
+          <button class="gBtn" id="galZoomOut" type="button" title="Alejar">－</button>
+          <button class="gBtn" id="galReset" type="button">Centrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="sSetup" hidden>
+    <div class="card">
+      <h2 id="setupTitle">Nueva partida</h2>
+      <div id="roomCode" hidden style="text-align:center;margin:6px 0 10px">
+        <span class="note">Código de la sala — compártelo con tus amigos</span>
+        <div id="roomCodeVal" style="font-size:38px;font-weight:800;letter-spacing:.3em"></div>
+        <span class="note" id="roomCodeUrl"></span>
+      </div>
+      <h3>Mapa</h3>
+      <div class="maps" id="maps"></div>
+      <div class="teams">
+        <div><h3>Equipo 1</h3><div id="team0"></div></div>
+        <div><h3>Equipo 2</h3><div id="team1"></div></div>
+      </div>
+      <p class="note" id="setupNote"></p>
+      <div class="row">
+        <button class="btn" id="bSetupBack">Volver</button>
+        <button class="btn main" id="bStart">Empezar partida</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="sOnline" hidden>
+    <div class="card narrow">
+      <h2>Partida online</h2>
+      <p class="note">Todos abren la misma dirección del juego (no hace falta cuenta). Quien crea la partida la aloja en su navegador: si la cierra, la partida termina.</p>
+      <button class="btn main" id="bHost">Crear partida</button>
+      <h3>Unirse con un código</h3>
+      <div class="row">
+        <input id="joinCode" maxlength="8" placeholder="Código de sala" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em;font-size:20px;text-align:center;padding:8px;border-radius:8px;border:1px solid var(--line);background:#16100a" />
+        <button class="btn main" id="bJoinCode">Unirse</button>
+      </div>
+      <h3>Partidas abiertas</h3>
+      <div id="lobbies"><p class="note">Buscando partidas…</p></div>
+      <button class="btn" id="bOnlineBack">Volver</button>
+    </div>
+  </div>
+
+  <div class="screen" id="sLobby" hidden>
+    <div class="card">
+      <h2 id="lobbyTitle">Sala</h2>
+      <p class="note" id="lobbyMap"></p>
+      <div class="teams">
+        <div><h3>Equipo 1</h3><div id="lteam0"></div></div>
+        <div><h3>Equipo 2</h3><div id="lteam1"></div></div>
+      </div>
+      <p class="note" id="lobbyNote">Esperando a que el anfitrión empiece la partida…</p>
+      <button class="btn" id="bLobbyLeave">Salir de la sala</button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="top">
+      <span class="res" title="Oro"><i style="background:#e6ba5c"></i><span id="rGold">0</span></span>
+      <span class="res" title="Madera"><i style="background:#7fc468"></i><span id="rWood">0</span></span>
+      <span class="res" title="Comida"><i style="background:#e0824f"></i><span id="rFood">0/0</span></span>
+      <span id="tTime">0:00</span>
+      <span id="tNet" class="note" style="margin:0"></span>
+      <button class="tb" id="bTribute" hidden title="Enviar oro o madera a un aliado">Aliados</button>
+      <button class="tb" id="bSpeed" hidden title="Velocidad del juego (solo partidas locales)">Velocidad ×1</button>
+      <button class="tb" id="bGfx" title="Cambiar calidad de gráficos en partida">Gráficos: Alta</button>
+      <button class="tb" id="bPause">Pausa</button>
+      <button class="tb" id="bMenu">Menú</button>
+    </div>
+    <div id="quick">
+      <button id="qHero" title="Seleccionar héroe">Héroe</button>
+      <button id="qArmy" title="Seleccionar todo el ejército">Ejército</button>
+      <button id="qAlert" title="Ir a la última alerta o señal (Retroceso)">Alerta</button>
+      <button id="qIdle" title="Obrero inactivo">Inactivo</button>
+      <button id="qBox" aria-pressed="false" title="Arrastrar para seleccionar en grupo">Grupo</button>
+    </div>
+    <div id="fpsBox" hidden></div>
+    <div id="campHud" hidden></div>
+    <div id="graceBan" hidden></div>
+    <div id="netBan" hidden></div>
+    <div id="msgs"></div>
+    <div id="chatLog"></div>
+    <input id="chatIn" hidden maxlength="120" placeholder="Escribe y pulsa Enter…" autocomplete="off" />
+    <div id="banner" hidden>
+      <span id="bannerT"></span>
+      <button class="ok" id="bannerOk" hidden>Confirmar</button>
+      <button id="bannerX">Cancelar</button>
+    </div>
+    <div id="groupsBar" hidden></div>
+    <div id="tip" hidden></div>
+    <div id="bottom">
+      <div id="miniWrap"><canvas id="mini" width="128" height="128"></canvas></div>
+      <div id="info"></div>
+      <div id="card"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="sModal" hidden style="z-index:30">
+    <div class="card narrow" id="modalCard"></div>
+  </div>
+
+  <script src="/three.min.js"></script>
+  <script src="/data.js"></script>
+  <script src="/sim.js"></script>
+  <script src="/models.js"></script>
+  <script src="/render.js"></script>
+  <script src="/net.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>
